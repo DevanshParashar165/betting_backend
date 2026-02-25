@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  balance   Float    @default(0)
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+
+  bets     Bet[]
+  walletTx WalletTransaction[]
+}
+
+model Match {
+  id        String      @id @default(uuid())
+  teamA     String
+  teamB     String
+  oddsA     Float
+  oddsB     Float
+  status    MatchStatus @default(OPEN)
+  winner    String?
+  createdAt DateTime    @default(now())
+
+  bets Bet[]
+}
+
+model Bet {
+  id         String    @id @default(uuid())
+  userId     String
+  matchId    String
+  amount     Float
+  prediction String
+  status     BetStatus @default(PENDING)
+  createdAt  DateTime  @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+}
+
+model WalletTransaction {
+  id        String          @id @default(uuid())
+  userId    String
+  amount    Float
+  type      TransactionType
+  createdAt DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum MatchStatus {
+  OPEN
+  CLOSED
+}
+
+enum BetStatus {
+  PENDING
+  WON
+  LOST
+}
+
+enum TransactionType {
+  DEPOSIT
+  BET_PLACED
+  WIN
+}
